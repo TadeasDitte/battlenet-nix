@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Battle.net
+GenericName=Game Launcher
+Comment=Blizzard Entertainment game launcher (Wine)
+Exec=battlenet run
+TryExec=battlenet
+Icon=battlenet
+Terminal=false
+Categories=Game;
+Keywords=blizzard;wow;diablo;overwatch;hearthstone;starcraft;
+StartupWMClass=battle.net.exe

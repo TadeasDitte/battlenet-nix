@@ -1,0 +1,10 @@
+# Blizzard's installer: proprietary and not redistributable.
+# See "Providing the installer" in README.md.
+Battle.net-Setup.exe
+
+# nix build outputs
+result
+result-*
+
+# direnv
+.direnv/
