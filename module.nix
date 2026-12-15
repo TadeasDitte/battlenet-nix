@@ -49,13 +49,8 @@ in
       )
     ];
 
-    # Battle.net itself and most Blizzard games are 32-bit, so the 32-bit
-    # driver set has to be present alongside the 64-bit one.
     hardware.graphics.enable32Bit = lib.mkIf cfg.tuneSystem (lib.mkDefault true);
 
-    # Wine's esync opens one eventfd per synchronisation object and runs into
-    # the default soft limit of 1024 quickly. (`vm.max_map_count` needs no
-    # help: NixOS already defaults it to 1048576.)
     security.pam.loginLimits = lib.mkIf cfg.tuneSystem [
       {
         domain = "*";

@@ -10,11 +10,7 @@
     let
       systems = [ "x86_64-linux" ];
 
-      # Battle.net is unfree (Blizzard's EULA), so this flake's own outputs are
-      # built against a nixpkgs that allows it. Consumers using `overlays` or
-      # `nixosModules` keep their own nixpkgs config and need
-      # `nixpkgs.config.allowUnfree` (or an allowUnfreePredicate) themselves.
-      pkgsFor =
+     pkgsFor =
         system:
         import nixpkgs {
           inherit system;

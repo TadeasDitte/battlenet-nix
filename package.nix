@@ -11,23 +11,12 @@
   dxvk,
   wineWow64Packages,
 
-  # The Wine build used for the prefix. Battle.net needs a WoW64-capable build
-  # with the full feature set; staging carries the patches the launcher relies on.
-  # Deliberately not named `wine`: callPackage would then inject `pkgs.wine`
-  # (a plain non-WoW64 build) and silently override this default.
   winePackage ? wineWow64Packages.stagingFull,
 
-  # Version of the installer this package expects, from its PE version resource.
   version ? "2.0.0.4232",
 
-  # sha256 of that installer.
   installerHash ? "f4643a2086c0cecb1ab68cc601bf38c1a0a6f7ef5914ad03375cc9449385bec6",
 
-  # Blizzard's web installer. It is a small bootstrapper that downloads the
-  # real client at run time, so it cannot be executed during the build, and
-  # Blizzard's EULA grants no right to redistribute it, so it is not vendored
-  # in this repository either. Supply it once with `nix-store --add-fixed`, or
-  # point this straight at a local copy.
   installer ? requireFile {
     name = "Battle.net-Setup.exe";
     sha256 = installerHash;
@@ -64,8 +53,6 @@
 }:
 
 let
-  # Battle.net Setup carries the full Battle.net icon set (16px–256px), so the
-  # desktop entry gets a real icon without shipping an image in this repo.
   icons = runCommand "battlenet-icons" { nativeBuildInputs = [ icoutils ]; } ''
     mkdir -p extracted
     wrestool -x -t 14 -o extracted/ ${installer}
@@ -144,7 +131,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       run, since the bundled Battle.net-Setup.exe is only a bootstrapper.
     '';
     homepage = "https://www.battle.net/";
-    license = lib.licenses.unfree; # Blizzard EULA
+    license = lib.licenses.unfree;
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     platforms = [ "x86_64-linux" ];
     mainProgram = "battlenet";
