@@ -130,6 +130,68 @@ need `nixpkgs.config.allowUnfree = true` (or an `allowUnfreePredicate` that
 permits `battlenet`). The flake's own `packages` output already allows unfree,
 so `nix run .` and `nix build .` work straight away.
 
+### Straight from Git, in your own flake
+
+To pull this repository in as a flake input and add the package to several
+hosts at once:
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    battlenet.url = "github:TadeasDitte/battlenet-nix/main";
+    battlenet.inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  outputs =
+    { nixpkgs, ... }@inputs:
+    let
+      mkHost =
+        name:
+        nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          modules = [
+            ./configuration.nix
+            (./hosts + "/${name}")
+            inputs.battlenet.nixosModules.default
+            { programs.battlenet.enable = true; }
+          ];
+        };
+    in
+    {
+      nixosConfigurations = nixpkgs.lib.genAttrs [ "desktop" "laptop" ] mkHost;
+    };
+}
+```
+
+Three things are worth knowing about this shape:
+
+- **`nixosModules.default` rather than a bare `systemPackages` entry.** Adding
+  `inputs.battlenet.packages.x86_64-linux.default` to `environment.systemPackages`
+  works and gives you the `battlenet` command, but it installs *only* the
+  package. The module is what also turns on `hardware.graphics.enable32Bit` and
+  raises the `nofile` limit, and without those the launcher starts into a black
+  window or dies on a fd exhaustion — with `Terminal=false` in the desktop
+  entry, silently. If you would rather not use the module, set those two
+  yourself; see [As a NixOS module](#as-a-nixos-module).
+- **`follows` matters more than it looks.** Without it the input evaluates its
+  own nixpkgs, and you get a second Wine closure next to the one your system
+  already has.
+- **`allowUnfree` is still yours to set.** It is needed for the module and the
+  overlay, which build against your nixpkgs. The `packages.x86_64-linux.*`
+  outputs do not need it, because this flake allows unfree internally — a real
+  difference between the two routes, and a common surprise.
+
+The input is pinned in your `flake.lock`, so pointing at `/main` does not mean
+you silently track the branch. Update it deliberately:
+
+```sh
+nix flake update battlenet
+```
+
+Everything still needs `Battle.net-Setup.exe` in the store on each machine, as
+above — a flake input does not change that.
+
 ### Ad hoc
 
 ```bash

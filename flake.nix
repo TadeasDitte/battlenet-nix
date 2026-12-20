@@ -10,7 +10,7 @@
     let
       systems = [ "x86_64-linux" ];
 
-     pkgsFor =
+      pkgsFor =
         system:
         import nixpkgs {
           inherit system;
@@ -61,9 +61,16 @@
         '';
 
         desktop-file =
-          pkgs.runCommand "battlenet-desktop-file" { nativeBuildInputs = [ pkgs.desktop-file-utils ]; }
+          pkgs.runCommand "battlenet-desktop-file"
+            {
+              nativeBuildInputs = [ pkgs.desktop-file-utils ];
+              battlenet = self.packages.${pkgs.stdenv.hostPlatform.system}.battlenet;
+            }
             ''
-              desktop-file-validate ${./battlenet.desktop}
+              entry="$battlenet/share/applications/battlenet.desktop"
+              desktop-file-validate "$entry"
+              grep -q "^Exec=$battlenet/bin/battlenet run$" "$entry"
+              grep -q "^TryExec=$battlenet/bin/battlenet$" "$entry"
               touch $out
             '';
       });

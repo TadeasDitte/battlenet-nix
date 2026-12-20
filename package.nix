@@ -111,7 +111,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         ]
       }
 
-    install -Dm644 ${./battlenet.desktop} "$out/share/applications/battlenet.desktop"
+    mkdir -p "$out/share/applications"
+    substitute ${./battlenet.desktop} "$out/share/applications/battlenet.desktop" \
+      --subst-var-by bin "$out/bin/battlenet"
+    chmod 644 "$out/share/applications/battlenet.desktop"
     mkdir -p "$out/share/icons"
     cp -r ${icons}/share/icons/. "$out/share/icons/"
 

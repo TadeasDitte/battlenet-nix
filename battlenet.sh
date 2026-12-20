@@ -28,6 +28,7 @@ export WINEESYNC WINEFSYNC
 
 readonly BN_DIR="$WINEPREFIX/drive_c/Program Files (x86)/Battle.net"
 readonly BN_LAUNCHER="$BN_DIR/Battle.net Launcher.exe"
+readonly BN_PREFIX_STAMP="$WINEPREFIX/.battlenet-prefix-ready"
 
 # --- Helpers ----------------------------------------------------------------
 
@@ -39,6 +40,10 @@ die() {
 }
 
 prefix_exists() { [[ -f "$WINEPREFIX/system.reg" ]]; }
+
+prefix_ready() { [[ -f "$BN_PREFIX_STAMP" ]]; }
+
+dxvk_installed() { [[ -f "$WINEPREFIX/drive_c/windows/system32/dxgi.dll.wine-orig" ]]; }
 
 installed() { [[ -f "$BN_LAUNCHER" ]]; }
 
@@ -68,16 +73,31 @@ write_client_config() {
 }
 
 init_prefix() {
-  prefix_exists && return 0
+  prefix_ready && return 0
 
-  log "creating Wine prefix at $WINEPREFIX"
-  mkdir -p "$WINEPREFIX"
-  wineboot --init
-  wineserver -w
+  local want_dxvk=0
+  if [[ "$BATTLENET_DXVK" == 1 && -n "$BN_DXVK64" ]] && ! dxvk_installed; then
+    want_dxvk=1
+  fi
 
-  if [[ "$BATTLENET_DXVK" == 1 && -n "$BN_DXVK64" ]]; then
+  if ! prefix_exists; then
+    log "creating Wine prefix at $WINEPREFIX"
+    mkdir -p "$WINEPREFIX"
+    wineboot --init
+    wineserver -w
+  elif [[ "$want_dxvk" == 1 ]]; then
+    log "finishing an interrupted prefix setup at $WINEPREFIX"
+  fi
+
+  if [[ "$want_dxvk" == 1 ]]; then
     install_dxvk
   fi
+
+  mark_prefix_ready
+}
+
+mark_prefix_ready() {
+  printf '%s\n' "battlenet-nix $BN_VERSION" >"$BN_PREFIX_STAMP"
 }
 
 # DXVK is installed by hand rather than with nixpkgs' setup_dxvk.sh: that
@@ -115,6 +135,7 @@ install_dxvk() {
       /v "$name" /d native /f >/dev/null
   done
   wineserver -w
+  mark_prefix_ready
   log "DXVK installed ($count DLLs)"
 }
 
@@ -134,6 +155,7 @@ uninstall_dxvk() {
       /v "$name" /f >/dev/null 2>&1 || true
   done
   wineserver -w
+  mark_prefix_ready
   log "DXVK removed; Wine's own D3D implementation is back"
 }
 
